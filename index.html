@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -47,6 +48,8 @@ nav button{flex:1;max-width:7rem;border:0;padding:6px 0;font-size:1.2rem}nav spa
 .result{display:block;width:100%;text-align:left}
 .done .name{text-decoration:line-through;color:var(--mut)}
 </style>
+  </head>
+  <body>
 <form id="login"><svg viewBox="0 0 320 170" role="img" aria-label="Sunset over a hidden ninja village with a leaf symbol" style="width:100%;height:auto">
 <defs><linearGradient id="sunset" x2="0" y2="1"><stop stop-color="#ffb34f"/><stop offset="1" stop-color="#e85b24"/></linearGradient></defs>
 <rect width="320" height="170" rx="18" fill="url(#sunset)"/><circle cx="246" cy="49" r="30" fill="#fff0bf" opacity=".95"/>
@@ -746,5 +749,5 @@ window.initVillage=()=>{if(window.__village)return;window.__village=true;
 };
 if(!document.querySelector("main").hidden){window.initDojo();window.initToolkit();window.initVillage()}
 </script>
-
+  </body>
 </html>
