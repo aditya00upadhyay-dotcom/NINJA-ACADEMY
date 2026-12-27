@@ -1,0 +1,23 @@
+{
+  "id": "/NINJA-ACADEMY/",
+  "name": "Ninja Academy",
+  "short_name": "Ninja",
+  "description": "Ninja Academy - Study, Focus and Complete Missions.",
+  "start_url": "/NINJA-ACADEMY/",
+  "scope": "/NINJA-ACADEMY/",
+  "display": "standalone",
+  "background_color": "#101827",
+  "theme_color": "#101827",
+  "icons": [
+    {
+      "src": "/NINJA-ACADEMY/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/NINJA-ACADEMY/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
