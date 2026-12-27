@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#e85b24">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>Hidden Leaf Academy · Shinobi Planner</title>
+<meta name="claude:search" content="A student planner to mark class attendance present or absent for each subject, see the percentage against 75 percent, and keep a task list with due dates. Looks like a simple mobile app with two tabs.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* one narrow column, two tabs: attendance and tasks */
+:root{--bg:#eef1f8;--card:#fff;--fg:#17203a;--mut:#5b657f;--acc:#3347c4;--on:#fff;--ok:#17764a;--bad:#b3362c;--line:#d5daea}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11152a;--card:#1b2140;--fg:#e8ebf8;--mut:#a2abc9;--acc:#97a6ff;--on:#11152a;--ok:#5fd39a;--bad:#ff8d80;--line:#313a63;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#11152a;--card:#1b2140;--fg:#e8ebf8;--mut:#a2abc9;--acc:#97a6ff;--on:#11152a;--ok:#5fd39a;--bad:#ff8d80;--line:#313a63;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,sans-serif}
+main{max-width:30rem;margin:auto;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:1.5rem;margin:0 0 12px}
+[hidden]{display:none!important}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,input{font:inherit;border-radius:8px;border:1px solid var(--line);padding:9px 12px;background:var(--card);color:var(--fg)}
+input{flex:1;min-width:0}
+button{cursor:pointer}button:disabled{opacity:.5}
+.primary,[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.tabs button{flex:1}
+form{margin:14px 0}
+.item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;min-width:0}
+.name{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
+.pct{font-size:1.3rem;font-weight:700;font-variant-numeric:tabular-nums}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.mut{color:var(--mut);font-size:.9rem}
+textarea{font:inherit;width:100%;box-sizing:border-box;margin:4px 0 8px;padding:9px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+summary{cursor:pointer;font-weight:600;overflow-wrap:anywhere}label{display:block;margin-top:10px}a{color:var(--acc);overflow-wrap:anywhere}
+.acts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.acts button{padding:10px 2px;font-size:.9rem}
+button{transition:transform .12s,background-color .2s;touch-action:manipulation}button:active:not(:disabled){transform:scale(.92)}
+.danger{background:var(--bad);border-color:var(--bad);color:var(--bg)}.pct{display:inline-block}
+@media (prefers-reduced-motion:reduce){button{transition:none}}
+main{padding-bottom:100px}
+.head{justify-content:space-between;flex-wrap:nowrap;margin-bottom:12px}.head h1{margin:0}#q{display:block;width:100%;box-sizing:border-box;margin-bottom:12px}
+#login{max-width:22rem;margin:auto;padding:48px 16px;display:grid;gap:10px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;background:var(--card);border-top:1px solid var(--line);padding:8px max(8px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+nav button{flex:1;max-width:7rem;border:0;padding:6px 0;font-size:1.2rem}nav span{display:block;font-size:.75rem}
+.ringbox{flex-wrap:nowrap}.ringbox svg{flex:none;transform:rotate(-90deg)}circle{fill:none;stroke-width:10}.track{stroke:var(--line)}
+#ring{stroke:var(--acc);stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.grid button{padding:14px 2px;font-size:.9rem}.grid b{display:block;font-size:1.6rem}
+@media (prefers-reduced-motion:reduce){#ring{transition:none}}
+.result{display:block;width:100%;text-align:left}
+.done .name{text-decoration:line-through;color:var(--mut)}
+</style>
+<form id="login"><svg viewBox="0 0 320 170" role="img" aria-label="Sunset over a hidden ninja village with a leaf symbol" style="width:100%;height:auto">
+<defs><linearGradient id="sunset" x2="0" y2="1"><stop stop-color="#ffb34f"/><stop offset="1" stop-color="#e85b24"/></linearGradient></defs>
+<rect width="320" height="170" rx="18" fill="url(#sunset)"/><circle cx="246" cy="49" r="30" fill="#fff0bf" opacity=".95"/>
+<path d="M0 126 Q55 92 104 120 T210 113 T320 120 V170 H0Z" fill="#422c35"/>
+<g fill="#2c2534"><path d="M0 136 38 104 76 136V170H0ZM62 143 116 91 170 143V170H62ZM166 137 218 99 270 137V170H166ZM250 145 286 112 320 145V170H250Z"/></g>
+<g fill="#ffd18a"><rect x="25" y="145" width="9" height="13"/><rect x="105" y="145" width="10" height="14"/><rect x="205" y="145" width="10" height="14"/><rect x="286" y="148" width="9" height="12"/></g>
+<path d="M135 31 Q160 17 185 31 L180 51 Q160 62 140 51Z" fill="#30303a" stroke="#f4e7d1" stroke-width="3"/><path d="M149 40 Q160 29 171 40 Q160 52 149 40Z" fill="none" stroke="#f4e7d1" stroke-width="2.5"/><path d="M160 34 Q169 41 160 47 Q151 41 160 34Z" fill="#f4e7d1"/>
+<path d="M31 34l5 11 11 5-11 5-5 11-5-11-11-5 11-5Z" fill="#fff0bf" opacity=".9"/><path d="M292 72l4 8 8 4-8 4-4 8-4-8-8-4 8-4Z" fill="#fff0bf" opacity=".8"/>
+</svg>
+<h1>Hidden Leaf Academy</h1><p class="tagline">火影への道 · Your path to Hokage</p>
+<input id="cid" placeholder="College ID (26ASETCSE… or 26SSBS…)" aria-label="College ID" maxlength="30" autocapitalize="characters">
+<input id="pw" type="password" placeholder="Password (6+ characters)" aria-label="Password">
+<input id="who" placeholder="Your name (only to register)" aria-label="Your name" maxlength="30">
+<p id="err" class="bad" role="alert"></p>
+<button class="primary">Log in</button><button type="button" id="reg">Register new account</button>
+<details class="mut"><summary>Privacy</summary>Unofficial app. The admin sees your name, college ID and last login. Use a new password, not your MyConnect one.</details></form>
+<main hidden>
+<div class="row head"><h1 id="title">Hello, Shinobi</h1><div class="row"><button id="out">Log out</button><button id="find" aria-label="Search" aria-expanded="false">🔍</button></div></div>
+<input id="q" type="search" placeholder="Search subjects, tasks, notes" aria-label="Search" hidden>
+<section id="home">
+<div id="college-toolkit"></div>
+<button id="adminbtn" hidden>👥 Admin: see students</button><div id="admin"></div>
+<div class="item row ringbox"><svg viewBox="0 0 100 100" width="96" height="96" aria-hidden="true"><circle cx="50" cy="50" r="42" class="track"/><circle cx="50" cy="50" r="42" id="ring" pathLength="100"/></svg><div class="name"><div id="all" class="pct">–</div><div id="allmsg" class="mut">Shinobi attendance</div></div></div>
+<div class="grid"><button data-go="subject"><b>✅</b>Attendance</button><button data-go="task"><b>📜</b>Missions</button><button data-go="study"><b>📚</b>Study</button></div>
+</section>
+<section id="more-panel" hidden aria-label="More tools"><h2>🍃 More</h2></section>
+<form id="form" class="row">
+<input id="text" maxlength="80" required>
+<input id="due" type="date" aria-label="Due date" hidden>
+<button class="primary" id="add">Add</button>
+</form>
+<p id="note" class="mut">Loading your data…</p>
+<details id="course" class="item"><summary>Choose your training scrolls</summary><p class="mut">Select the subjects in your shinobi training.</p><div id="chips" class="row"></div></details>
+<div id="list"></div>
+<nav class="tabs" hidden><button id="tab-h" aria-pressed="true">🏠<span>Home</span></button><button id="tab-s" aria-pressed="false">✅<span>Attendance</span></button><button id="tab-t" aria-pressed="false">📝<span>Tasks</span></button><button id="tab-m" aria-pressed="false">📚<span>Study</span></button><button id="tab-more" aria-pressed="false">⋯<span>More</span></button></nav>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let query="",shown="",tab="home",assets=null,drafts={},open={},items={},ready=false,col=null,pending={},armed=null,cache={},seen=false;
+const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const anim=(n,frames,ms)=>calm||!n.animate?null:n.animate(frames,{duration:ms,easing:"ease-out"});
+
+const COURSES=["Application Based Programming in Python","Basics of Electronics & Electrical Engineering","Basics of Electronics & Electrical Engineering Lab","Communicative English-II","Data Analysis using Python","Design and Creative Thinking Lab","Engineering Physics","Engineering Physics Lab","Environmental Science & Engineering","Ethical Hacking Essentials","Foundations of AI and FinTech","French Language-II","Fundamentals of Linux and Cloud Virtualization","Human Values and Professional Ethics","Indian Knowledge System","Introduction to AI","Introduction to AI & Its Tools","Introduction to AI&DS","Introduction to Data Structures","Probability & Statistics","Smart Waste Management System","Tool Based Frontend Engineering","UI Specialist"];
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function btn(label,fn,cls){const b=el("button",cls,label);b.type="button";b.disabled=!ready;b.onclick=fn;return b}
+function save(id,data){
+  if(data)items[id]=data;else delete items[id];
+  render();
+  if(col){
+    pending[id]=(pending[id]||0)+1;
+    (data?col.doc(id).set(data):col.doc(id).delete())
+      .catch(()=>{$("note").textContent="Couldn't save that change. Check your internet and try again."})
+      .finally(()=>pending[id]--);
+  }else{try{localStorage.setItem("college-planner:"+(me?.id||""),JSON.stringify(items))}catch(e){}}
+}
+function remove(id){
+  const b=btn(armed===id?"Sure?":"Delete",async()=>{
+    if(armed!==id){armed=id;render();setTimeout(()=>{if(armed===id){armed=null;render()}},3000);return}
+    armed=null;b.disabled=true;
+    const out=anim(b.closest(".item"),[{opacity:1,transform:"none"},{opacity:0,transform:"translateX(60px)"}],220);
+    if(out)await out.finished.catch(()=>{});
+    save(id,null);
+  },armed===id?"danger":"");
+  return b;
+}
+function subject(id,s){
+  const d=el("div","item"),top=el("div","row"),total=s.p+s.a;
+  const pct=total?Math.round(s.p/total*1000)/10:null, good=4*s.p>=3*total;
+  top.append(el("span","name",s.name),el("span","pct "+(total?(good?"ok":"bad"):""),total?pct+"%":"–"));
+  let msg="No classes marked yet";
+  if(total){
+    if(good){const n=Math.floor((4*s.p-3*total)/3);msg=n?`You can miss ${n} more class${n>1?"es":""} and stay at 75%`:"Don't miss the next class"}
+    else{const n=3*total-4*s.p;msg=`Attend the next ${n} class${n>1?"es":""} to reach 75%`}
+  }
+  const mark=k=>()=>{const c=items[id];if(c)save(id,{...c,[k]:c[k]+1,last:[...(c.last||[]),k].slice(-20)})};
+  const acts=el("div","acts");
+  const undo=btn("Undo",()=>{const c=items[id],last=[...(c?.last||[])],k=last.pop();if(k)save(id,{...c,[k]:c[k]-1,last})});
+  if(!(s.last||[]).length)undo.disabled=true;
+  acts.append(btn("Present",mark("p"),"primary"),btn("Absent",mark("a")),undo,remove(id));
+  d.append(top,el("p","mut",`${s.p} present, ${s.a} absent. ${msg}`),acts);
+  return d;
+}
+function task(id,t){
+  const d=el("div","item row"+(t.done?" done":""));
+  const c=btn(t.done?"✓":"○",()=>save(id,{...t,done:!t.done}));
+  c.setAttribute("aria-label",t.done?"Mark not done":"Mark done");
+  const w=el("div","name",t.name);
+  if(t.due)w.append(el("div","mut","Due "+new Date(t.due+"T00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"})));
+  d.append(c,w,remove(id));
+  return d;
+}
+function study(id,s){
+  const d=el("details","item");d.open=!!open[id];d.ontoggle=()=>open[id]=d.open;
+  d.append(el("summary",null,s.name));
+  const draft=drafts[id]||{};
+  const field=(key,title,hint)=>{
+    const l=el("label",null,title),t=el("textarea");t.rows=5;t.maxLength=20000;t.placeholder=hint;t.value=draft[key]??s[key]??"";t.disabled=!ready;
+    t.oninput=()=>(drafts[id]=drafts[id]||{})[key]=t.value;l.append(t);d.append(l);
+  };
+  field("syllabus","Syllabus","Unit 1: …");
+  field("notes","Notes and links","Important questions, YouTube links…");
+  d.append(btn("Save",()=>{const x=drafts[id];delete drafts[id];if(x)save(id,{...items[id],...x})},"primary"));
+  d.append(el("p","mut","File uploads are currently disabled. Add a URL in Notes and Links to keep PDFs, slides, or shared documents accessible."));
+  return d;
+}
+function card(id,v){
+  const key=JSON.stringify([v,armed===id,ready]),old=cache[id];
+  if(old&&old.key===key)return old.node;
+  const node=subject(id,v);
+  cache[id]={key,node,data:JSON.stringify(v)};
+  return node;
+}
+function render(){
+  const rows=Object.entries(items).filter(([,v])=>(tab==="home"||tab==="more"?query:v.kind===(tab==="study"?"subject":tab))&&(!query||[v.name,v.syllabus,v.notes].join(" ").toLowerCase().includes(query)));
+  rows.sort(([a,x],[b,y])=>tab==="task"?(x.done-y.done)||(x.due||"9999").localeCompare(y.due||"9999"):a.localeCompare(b));
+  const moved=[];
+  $("list").replaceChildren(...rows.map(([id,v])=>{
+    if(tab==="home"||tab==="more"){const b=btn((v.kind==="task"?"📝 ":"📚 ")+v.name,()=>go(v.kind==="task"?"task":"study"),"item result");return b}
+    if(tab==="task")return task(id,v);
+    if(tab==="study")return study(id,v);
+    const old=cache[id],node=card(id,v);
+    if(!old&&seen)moved.push([node,"new"]);else if(old&&old.data!==cache[id].data)moved.push([node,"count"]);
+    return node;
+  }));
+  moved.forEach(([n,type])=>type==="new"?anim(n,[{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],260):anim(n.querySelector(".pct"),[{transform:"scale(1)"},{transform:"scale(1.35)"},{transform:"scale(1)"}],320));
+  if(ready)seen=true;
+  let p=0,t=0;Object.values(items).forEach(v=>{if(v.kind==="subject"){p+=v.p;t+=v.p+v.a}});
+  const pc=t?Math.round(p/t*1000)/10:0;
+  $("ring").style.strokeDashoffset=100-pc;$("ring").style.opacity=t?1:0;
+  $("all").textContent=t?pc+"%":"–";$("allmsg").textContent=t?`Training: ${p} of ${t} sessions`:"No training sessions marked yet";
+  const view=tab+":"+ready;
+  if(view!==shown){shown=view;[...(tab==="home"?$("home").querySelectorAll(".item,.grid button"):$("list").children)].forEach((n,i)=>{
+    if(!calm&&n.animate)n.animate([{opacity:0,transform:"translateY(18px)"},{opacity:1,transform:"none"}],{duration:320,delay:Math.min(i,8)*55,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards"})})}
+  if(ready&&!rows.length&&(query||(tab!=="home"&&tab!=="more")))$("list").append(el("p","mut",query?"Nothing matches your search.":tab==="task"?"No missions yet. Add an assignment or exam above.":tab==="study"?"Add a subject in the Attendance tab first.":"No subjects yet. Add your first one above, for example Maths."));
+  const s=tab==="subject";
+  const have=new Set(Object.values(items).filter(v=>v.kind==="subject").map(v=>v.name));
+  const left=COURSES.filter(n=>!have.has(n)&&n.toLowerCase().includes(query));
+  $("course").hidden=!s||!left.length;
+  $("chips").replaceChildren(...left.map(n=>btn("+ "+n,()=>save("c"+COURSES.indexOf(n),{kind:"subject",name:n,p:0,a:0,last:[]}))));$("form").hidden=tab==="study"||tab==="home"||tab==="more";$("home").hidden=tab!=="home"||!!query;$("more-panel").hidden=tab!=="more"||!!query;
+  $("text").placeholder=s?"Subject name":"New mission";$("text").setAttribute("aria-label",$("text").placeholder);
+  $("due").hidden=s;$("add").disabled=!ready;
+  $("tab-h").setAttribute("aria-pressed",tab==="home");$("tab-s").setAttribute("aria-pressed",s);$("tab-t").setAttribute("aria-pressed",tab==="task");$("tab-m").setAttribute("aria-pressed",tab==="study");$("tab-more").setAttribute("aria-pressed",tab==="more");
+}
+function go(t){tab=t;query="";$("q").value="";$("q").hidden=true;$("find").setAttribute("aria-expanded",false);render();scrollTo({top:0,behavior:calm?"auto":"smooth"})}
+for(const [i,t] of [["tab-h","home"],["tab-s","subject"],["tab-t","task"],["tab-m","study"],["tab-more","more"]])$(i).onclick=()=>go(t);
+document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
+$("find").onclick=()=>{
+  const q=$("q");q.hidden=!q.hidden;$("find").setAttribute("aria-expanded",!q.hidden);
+  if(q.hidden){q.value="";query="";render()}else{q.focus();anim(q,[{opacity:0,transform:"translateY(-10px)"},{opacity:1,transform:"none"}],220)}
+};
+$("q").oninput=e=>{query=e.target.value.trim().toLowerCase();render()};
+document.addEventListener("toggle",e=>{if(e.target.open&&e.isTrusted){const n=[...e.target.children].slice(1);n.forEach(c=>anim(c,[{opacity:0,transform:"translateY(-8px)"},{opacity:1,transform:"none"}],240))}},true);
+$("form").onsubmit=e=>{
+  e.preventDefault();
+  const name=$("text").value.trim();if(!name||!ready)return;
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  save(id,tab==="task"?{kind:"task",name,due:$("due").value,done:false}:{kind:"subject",name,p:0,a:0,last:[]});
+  e.target.reset();
+};
+function local(){
+  try{items=JSON.parse(localStorage.getItem("college-planner:"+(me?.id||"")))||{}}catch(e){}
+  ready=true;$("note").textContent="Saved only on this device.";render();
+}
+const ID=/^26(ASETCSE|SSBS)[A-Z0-9-]+$/,DOMAIN="@college-planner.example.com";
+let regName="",auth=null,fs=null;
+const say=t=>$("err").textContent=t;
+function creds(){
+  const id=$("cid").value.replace(/\s/g,"").toUpperCase(),pw=$("pw").value;
+  if(!ID.test(id)){say("Enter your full college ID, starting with 26ASETCSE or 26SSBS.");return null}
+  if(pw.length<6){say("Password needs at least 6 characters.");return null}
+  if(!auth){say("Can't connect. Check your internet and reload.");return null}
+  return [id.toLowerCase()+DOMAIN,pw];
+}
+const fail=e=>say(e.code==="auth/email-already-in-use"?"This ID is already registered. Tap Log in.":/invalid-credential|invalid-login|wrong-password|user-not-found/.test(e.code)?"Wrong college ID or password.":"Something went wrong: "+(e.code||e.message));
+$("login").onsubmit=e=>{e.preventDefault();const c=creds();if(c){say("Logging in…");auth.signInWithEmailAndPassword(...c).catch(fail)}};
+$("reg").onclick=()=>{const c=creds();if(!c)return;regName=$("who").value.trim();if(!regName)return say("Enter your name to register.");say("Creating account…");auth.createUserWithEmailAndPassword(...c).catch(fail)};
+$("out").onclick=()=>auth.signOut().then(()=>location.reload());
+$("adminbtn").onclick=async()=>{
+  const box=$("admin");box.textContent="Loading…";
+  try{
+    const snap=await fs.collection("users").orderBy("lastLogin","desc").get();
+    box.replaceChildren(el("p","mut",snap.docs.length+" students"),...snap.docs.map(d=>{
+      const u=d.data(),c=el("div","item");
+      c.append(el("div","name",u.name),el("div","mut",u.id+" · "+(u.lastLogin?u.lastLogin.toDate().toLocaleString("en-IN"):"")));
+      return c}));
+  }catch(e){box.textContent="Couldn't load: "+e.code}
+};
+async function enter(user){
+  const id=user.email.split("@")[0].toUpperCase(),ref=fs.collection("users").doc(user.uid);
+  // Migrate older device-local records from the college-ID namespace to this Firebase UID.
+  try{
+    const oldProfile=id.toLowerCase(),uid=user.uid;
+    for(const prefix of ['shinobi-extra:'+oldProfile+':','college-toolkit:'+oldProfile+':']){
+      const targetPrefix=prefix.startsWith('shinobi-extra:')?'shinobi-extra:'+uid+':':'college-toolkit:'+uid+':';
+      for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(prefix)){const nk=targetPrefix+k.slice(prefix.length);if(localStorage.getItem(nk)===null)localStorage.setItem(nk,localStorage.getItem(k));}}
+    }
+  }catch(e){}
+
+  let name=regName;
+  try{name=name||(await ref.get()).data()?.name}catch(e){}
+  const profile={id,lastLogin:firebase.firestore.FieldValue.serverTimestamp()};
+  if(name)profile.name=name;
+  name=name||id;
+  ref.set(profile,{merge:true}).catch(()=>{$("note").textContent="The database refused access. Check the security rules."});
+  $("login").hidden=true;document.querySelector("main").hidden=false;document.querySelector("nav").hidden=false;
+  $("title").textContent="Hello "+name;
+  fs.collection("admins").doc(user.uid).get().then(d=>$("adminbtn").hidden=!d.exists).catch(()=>{});
+  window.initDojo?.();window.initToolkit?.();
+  col=ref.collection("items");
+  col.onSnapshot(snap=>{
+    if(!ready&&snap.metadata.fromCache&&snap.empty)return;
+    const next={};snap.docs.forEach(d=>next[d.id]=d.data());
+    for(const k in pending)if(pending[k]){if(items[k])next[k]=items[k];else delete next[k]}
+    items=next;ready=true;$("note").textContent="";render();
+  },()=>$("note").textContent="Your saved data couldn't be loaded.");
+}
+render();
+if(window.firebase){
+  firebase.initializeApp({apiKey:"AIzaSyCEuu1Y1LfwKtu1epxaOvaYvxZ2mU82W5Y",authDomain:"college-planner-d764a.firebaseapp.com",projectId:"college-planner-d764a",storageBucket:"college-planner-d764a.firebasestorage.app",messagingSenderId:"482612797036",appId:"1:482612797036:web:c8b719a1bccf6f2b154249"});
+  auth=firebase.auth();fs=firebase.firestore();
+  fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+  auth.onAuthStateChanged(u=>{if(u)enter(u)});
+}else say("Couldn't load. Check your internet and reload.");
+</script>
+
+<style>
+body{background-image:linear-gradient(120deg,transparent,rgba(99,120,255,.18),transparent,rgba(190,90,255,.14),transparent);background-size:300% 300%;animation:drift 14s ease infinite alternate}
+@keyframes drift{to{background-position:100% 100%}}
+@keyframes rise{from{opacity:0;transform:translateY(22px) scale(.97)}}
+@keyframes bob{50%{transform:translateY(-5px)}}
+@keyframes grow{from{width:0}}
+#login>svg{animation:rise .6s backwards,bob 3s ease-in-out .6s infinite}
+#login>:not(svg),#dash>*{animation:rise .5s cubic-bezier(.2,.8,.2,1) backwards}
+#login>:nth-child(2){animation-delay:.07s}#login>:nth-child(3){animation-delay:.14s}#login>:nth-child(4){animation-delay:.21s}#login>:nth-child(n+5){animation-delay:.28s}
+.grid b{animation:bob 2.4s ease-in-out infinite}.grid button:nth-child(2) b{animation-delay:.3s}.grid button:nth-child(3) b{animation-delay:.6s}
+nav button[aria-pressed="true"]{animation:pop .35s}
+@keyframes pop{50%{transform:scale(1.15)}}
+.item{transition:transform .2s,box-shadow .2s}.item:active{transform:scale(.98)}
+input:focus,textarea:focus{box-shadow:0 0 0 3px rgba(99,120,255,.45);transition:box-shadow .25s}
+.ripple{position:fixed;width:20px;height:20px;margin:-10px;border-radius:50%;background:rgba(130,150,255,.55);pointer-events:none;z-index:20}
+#dash{margin-top:12px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.stats .item{text-align:center;margin:0}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:4px 0 10px}.bar i{display:block;height:100%;background:var(--ok);animation:grow .9s cubic-bezier(.2,.8,.2,1)}.bar i.low{background:var(--bad)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script>
+(()=>{
+const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+document.addEventListener("pointerdown",e=>{
+  if(still||!e.target.closest("button,summary"))return;
+  const r=el("span","ripple");r.style.left=e.clientX+"px";r.style.top=e.clientY+"px";document.body.append(r);
+  r.animate([{transform:"scale(0)",opacity:1},{transform:"scale(6)",opacity:0}],{duration:450,easing:"ease-out"}).onfinish=()=>r.remove();
+});
+const dash=el("div");dash.id="dash";$("home").append(dash);
+function count(node,to){
+  if(still){node.textContent=to;return}
+  const t0=performance.now();
+  (function step(t){const k=Math.max(0,Math.min(1,(t-t0)/700));node.textContent=Math.round(to*k);if(k<1)requestAnimationFrame(step)})(t0);
+}
+let last="";
+const base=render;
+render=function(){
+  base();
+  const all=Object.values(items),subs=all.filter(v=>v.kind==="subject");
+  const marked=subs.filter(v=>v.p+v.a);
+  const nums=[["Subjects",subs.length],["Missions left",all.filter(v=>v.kind==="task"&&!v.done).length],["Below 75%",marked.filter(v=>4*v.p<3*(v.p+v.a)).length]];
+  const key=tab+JSON.stringify([nums,marked.map(v=>[v.name,v.p,v.a])]);
+  if(key===last)return;last=key;
+  const stats=el("div","stats");
+  nums.forEach(([label,n])=>{const c=el("div","item"),v=el("div","pct","0");c.append(v,el("div","mut",label));stats.append(c);count(v,n)});
+  dash.replaceChildren(stats);
+  if(marked.length){
+    const box=el("div","item");
+    marked.forEach(v=>{const pc=Math.floor(v.p/(v.p+v.a)*1000)/10,bar=el("div","bar"),i=el("i",pc<75?"low":"");i.style.width=pc+"%";bar.append(i);box.append(el("div","mut",v.name+" · "+pc+"%"),bar)});
+    dash.append(box);
+  }
+};
+render();
+})();
+</script>
+<style>
+:root,:root[data-theme="dark"],:root[data-theme="light"]{--bg:#120f22;--card:#221c3d;--fg:#f6efe2;--mut:#b9aecf;--acc:#ff5a4e;--on:#17122b;--ok:#6fe0a0;--bad:#ff8d80;--line:#453a70;color-scheme:dark}
+.star{position:fixed;width:18px;height:18px;margin:-9px;pointer-events:none;z-index:30;background:#ffd27a;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+.puff{position:fixed;width:70px;height:70px;margin:-35px;border-radius:50%;background:radial-gradient(#e9e4f5,rgba(233,228,245,0) 70%);pointer-events:none;z-index:30}
+.ripple{display:none}
+</style>
+<script>
+(()=>{
+const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function bit(cls,x,y,dx,dy,end,ms){const n=el("span",cls);n.style.left=x+"px";n.style.top=y+"px";document.body.append(n);
+  n.animate([{transform:"translate(0,0) rotate(0) scale(.6)",opacity:1},{transform:`translate(${dx}px,${dy}px) ${end}`,opacity:0}],{duration:ms,easing:"ease-out"}).onfinish=()=>n.remove()}
+document.addEventListener("pointerdown",e=>{
+  if(still||!e.target.closest("button,summary"))return;
+  for(let i=0;i<6;i++){const a=i*Math.PI/3;bit("star",e.clientX,e.clientY,Math.cos(a)*55,Math.sin(a)*55,"rotate(360deg) scale(1)",550)}
+});
+function smoke(){if(still)return;for(let i=0;i<14;i++)bit("puff",innerWidth/2,innerHeight/2,(Math.random()-.5)*300,(Math.random()-.5)*300,"scale(2.4)",700)}
+const open0=go;
+go=function(t){if(t==="home"&&tab!=="home")smoke();else if(t!=="home"&&tab==="home")history.pushState({},"");open0(t)};
+for(const [i,t] of [["tab-h","home"],["tab-s","subject"],["tab-t","task"],["tab-m","study"],["tab-more","more"]])$(i).onclick=()=>go(t);
+document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
+addEventListener("popstate",()=>{if(tab!=="home")go("home")});
+const rank=el("div","item name");$("home").prepend(rank);
+const base=render;
+render=function(){base();let p=0,t=0;Object.values(items).forEach(v=>{if(v.kind==="subject"){p+=v.p;t+=v.p+v.a}});
+  rank.textContent="🍃 Shinobi rank: "+(!t?"New recruit":p/t>=.9?"Grandmaster":p/t>=.75?"Guardian":"Trainee. Attend more classes")};
+render();
+})();
+</script>
+<style>
+/* Hidden Leaf Village / Naruto-inspired visual overhaul */
+:root,:root[data-theme="dark"],:root[data-theme="light"]{
+ --bg:#17151a;--card:#262329;--fg:#fff4e6;--mut:#c7b9aa;--acc:#ef6b2e;--on:#201710;
+ --ok:#9acb62;--bad:#ff7665;--line:#51413b;color-scheme:dark
+}
+body{font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif;background-color:var(--bg);
+ background-image:radial-gradient(ellipse at 50% -10%,rgba(239,107,46,.22),transparent 55%),
+ repeating-linear-gradient(135deg,transparent 0 34px,rgba(255,255,255,.012) 35px 36px);}
+main{max-width:34rem;padding-top:24px}
+h1{font-weight:900;letter-spacing:.02em;text-transform:uppercase;text-shadow:2px 2px 0 #7e321f}
+#login{max-width:25rem;margin:3vh auto;padding:22px 18px;background:linear-gradient(160deg,#30252a,#1c1a20 65%);border:1px solid #80513b;border-radius:22px;box-shadow:0 18px 50px #0008}
+#login>svg{border:2px solid #f6c17d;border-radius:18px;box-shadow:0 8px 24px #0006}
+#login h1{text-align:center;color:#ffb15d;font-size:1.75rem;margin:16px 0 2px}
+.tagline{margin:0 0 12px;text-align:center;color:#e7c6a6;font-size:.88rem;letter-spacing:.08em}
+button,input,textarea{border-radius:11px;border:1px solid #675047;background:#302a2b;color:var(--fg)}
+button{font-weight:750;box-shadow:0 3px 0 #100d0c;}
+button:active:not(:disabled){box-shadow:0 1px 0 #100d0c}
+.primary,[aria-pressed="true"]{background:linear-gradient(135deg,#ff9a42,#e65326);border-color:#ffad63;color:#24150f}
+.danger{background:#a83c32;color:#fff;border-color:#d96b55}
+.item{background:linear-gradient(145deg,#302a2d,#242127);border:1px solid #665047;border-radius:15px;box-shadow:0 5px 14px #0003}
+.item:before{content:"";display:block;height:3px;width:42px;border-radius:4px;background:#e97839;margin-bottom:8px;opacity:.8}
+.item.row:before{display:none}
+.pct{color:#ffb15d}
+.ringbox svg{filter:drop-shadow(0 0 7px #ef6b2e55)}
+#ring{stroke:#f18a43}
+.track{stroke:#57443b}
+.grid button{background:linear-gradient(155deg,#3b3030,#282329);border-color:#80513b;color:#ffe9d4}
+.grid b{color:#ff9c50}
+nav{background:rgba(31,27,30,.96);backdrop-filter:blur(14px);border-top:1px solid #80513b}
+nav button{box-shadow:none;color:#d9c8b9}
+nav button[aria-pressed="true"]{color:#ffb15d;background:#493027;border-radius:12px}
+input:focus,textarea:focus{outline:none;box-shadow:0 0 0 3px #ef6b2e55;border-color:#f39a5a}
+summary{color:#ffd0a0}
+a{color:#ffad68}
+.stats .item{text-align:center}
+.bar{background:#51413b}.bar i{background:#9acb62}.bar i.low{background:#ff7665}
+#note{color:#d7bda8}
+@keyframes leaf-flare{0%,100%{box-shadow:0 0 0 #ef6b2e00}50%{box-shadow:0 0 18px #ef6b2e25}}
+#login{animation:leaf-flare 4s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){#login{animation:none}}
+</style>
+
+<style>
+/* Shinobi dojo extras: jutsu effects + practical study tools */
+#dojo{margin:14px 0;padding:14px;border:1px solid #80513b;border-radius:18px;background:linear-gradient(145deg,#39272b,#211e29);box-shadow:0 8px 24px #0005}
+#dojo h2{font-size:1.05rem;color:#ffc078;margin:0 0 4px;text-transform:uppercase;letter-spacing:.06em}
+#dojo .mut{color:#d4bdac}
+.jutsu-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}
+.jutsu{min-height:66px;font-size:1rem;border-radius:14px!important;position:relative;overflow:hidden}
+.jutsu small{display:block;font-size:.72rem;font-weight:500;opacity:.85}
+#rasengan{background:linear-gradient(135deg,#1767c5,#102c65);border-color:#72c7ff;color:white}
+#chidori{background:linear-gradient(135deg,#536a9c,#202b4c);border-color:#c6e8ff;color:white}
+#focusbox{border-top:1px solid #72513f;margin-top:12px;padding-top:12px}
+#clock{font-size:2rem;font-weight:900;letter-spacing:.08em;color:#ffbd73;font-variant-numeric:tabular-nums}
+#examdate{width:100%;box-sizing:border-box;margin:6px 0}
+#jutsu-stage{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;pointer-events:none;background:#080b16aa;opacity:0;transition:opacity .18s}
+#jutsu-stage.active{opacity:1}
+#jutsu-orb{width:min(68vw,300px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:clamp(1.1rem,5vw,2rem);font-weight:1000;letter-spacing:.08em;color:white;text-shadow:0 2px 12px #000;transform:scale(.1);filter:drop-shadow(0 0 28px currentColor)}
+#jutsu-stage.active #jutsu-orb{animation:jutsu-charge .9s cubic-bezier(.15,.8,.2,1) forwards}
+#jutsu-stage.rasengan #jutsu-orb{background:radial-gradient(circle at 38% 35%,#fff 0 3%,#baf5ff 8%,#38b9ff 28%,#1451bd 58%,#061b59 72%,transparent 74%);box-shadow:0 0 45px #43baff, inset 0 0 35px #e8ffff}
+#jutsu-stage.chidori #jutsu-orb{background:radial-gradient(circle,#fff 0 5%,#e5faff 12%,#83d9ff 28%,#4b7dff 52%,#111d68 68%,transparent 72%);box-shadow:0 0 55px #b8efff,inset 0 0 28px white}
+@keyframes jutsu-charge{0%{transform:scale(.08) rotate(-100deg);opacity:0}35%{transform:scale(1.08) rotate(90deg);opacity:1}70%{transform:scale(.94) rotate(210deg)}100%{transform:scale(1) rotate(360deg);opacity:0}}
+#streak{color:#ffd078;font-weight:800}
+@media(prefers-reduced-motion:reduce){#jutsu-stage,#jutsu-orb{transition:none;animation:none!important}}
+.extra-panel{border-top:1px solid #72513f;margin-top:12px;padding-top:12px}.extra-panel>strong{color:#ffd0a0}.extra-panel form{margin:8px 0}.extra-panel select{font:inherit;border-radius:11px;border:1px solid #675047;background:#302a2b;color:var(--fg);padding:9px;min-width:0;flex:1}.extra-panel input[type=time]{min-width:110px}.extra-panel input[type=text]{min-width:0}.achievement{border:1px solid #80624c;border-radius:999px;padding:6px 10px;color:#ffd18a;background:#3a2b2c;font-size:.83rem}.schedule-row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #51413b}.schedule-row:last-child{border-bottom:0}#avatar-picks button[aria-pressed=true]{outline:2px solid #ffd18a}
+</style>
+<section id="dojo" hidden aria-label="Shinobi training dojo">
+ <h2>🍃 Shinobi Dojo</h2><p class="mut">Unleash a little chakra between study sessions.</p>
+ <div class="jutsu-grid"><button type="button" class="jutsu" id="rasengan">🌀 Rasengan<small>Tap to charge chakra</small></button><button type="button" class="jutsu" id="chidori">⚡ Chidori<small>Tap to release lightning</small></button></div>
+ <div class="row" style="justify-content:space-between"><span class="mut">Daily training streak</span><span id="streak">🔥 0 days</span></div>
+ <div id="focusbox"><div class="row" style="justify-content:space-between;align-items:center"><strong>🍅 Focus mission</strong><span class="mut">25 min study sprint</span></div>
+  <div id="clock" aria-live="off">25:00</div><div class="row"><button type="button" class="primary" id="focusstart">Start</button><button type="button" id="focusreset">Reset</button><span class="mut" id="focusmsg" aria-live="polite">One mission. No distractions.</span></div>
+ </div>
+ <div id="exam-box" style="border-top:1px solid #72513f;margin-top:12px;padding-top:12px"><strong>🎯 Exam countdown</strong><p class="mut">Set your next exam date and keep the deadline visible.</p><input id="examdate" type="date" aria-label="Next exam date"><div id="examleft" class="mut">No exam date set.</div></div>
+ <div class="extra-panel"><strong>🥷 Choose your shinobi avatar</strong><p class="mut">A little village identity. Cosmetic profile choice only.</p><div class="row" id="avatar-picks"><button type="button" data-avatar="🍥">🍥 Naruto</button><button type="button" data-avatar="⚡">⚡ Sasuke</button><button type="button" data-avatar="📘">📘 Kakashi</button><button type="button" data-avatar="🌸">🌸 Sakura</button></div><div id="avatar-current" class="mut">Your current shinobi: 🍥 Naruto</div></div>
+ <div class="extra-panel"><strong>📅 Weekly class timetable</strong><p class="mut">Keep class days and times in one quick view. Stored on this device.</p><form id="schedule-form" class="row"><select id="schedule-day" aria-label="Day"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select><input id="schedule-time" type="time" aria-label="Class time" required><input id="schedule-subject" maxlength="60" placeholder="Subject / class" required><button class="primary" type="submit">Add</button></form><div id="schedule-list" class="mut">No classes added yet.</div></div>
+ <div class="extra-panel"><strong>🎯 Daily shinobi challenge</strong><p class="mut">Choose one small academic goal for today. No points—just a useful nudge.</p><input id="daily-goal" maxlength="100" placeholder="e.g. Revise Unit 2 for 20 minutes"><label class="row" style="align-items:center"><input id="daily-done" type="checkbox" style="flex:0 0 auto"> <span>Challenge completed today</span></label><div id="daily-date" class="mut"></div></div>
+ <div class="extra-panel"><strong>🏅 Milestones</strong><p class="mut">Milestones are based on real study habits.</p><div id="achievements" class="row"></div></div>
+ <div class="extra-panel"><strong>🌑 Akatsuki focus mode</strong><p class="mut">A longer 45-minute deep-work session. Switch back to the standard 25-minute sprint anytime.</p><button type="button" id="focus-mode">Activate 45-minute mode</button><span class="mut" id="focus-mode-label">Standard focus: 25 minutes</span></div>
+</section>
+<div id="jutsu-stage" aria-hidden="true"><div id="jutsu-orb"></div></div>
+<script>
+window.initDojo=()=>{if(window.__dojoInitialized)return;window.__dojoInitialized=true;
+ const $=id=>document.getElementById(id), reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const storeKey=(k)=>'shinobi-extra:'+(auth?.currentUser?.uid||'guest')+':'+k;
+ // Count a training streak by calendar day on this device.
+ const day=new Date().toLocaleDateString('en-CA');let streakData={};try{streakData=JSON.parse(localStorage.getItem(storeKey('streak'))||'{}')}catch(e){}
+ if(streakData.last!==day){const prev=new Date();prev.setDate(prev.getDate()-1);const yesterday=prev.toLocaleDateString('en-CA');streakData.count=streakData.last===yesterday?(streakData.count||0)+1:1;streakData.last=day;try{localStorage.setItem(storeKey('streak'),JSON.stringify(streakData))}catch(e){}}
+ $('streak').textContent='🔥 '+(streakData.count||1)+' day'+((streakData.count||1)===1?'':'s');
+ // Jutsu animation with optional haptic feedback and synthesized sound (no audio files).
+ let effectTimer;
+ function tone(kind){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.type=kind==='rasengan'?'sine':'sawtooth';o.frequency.setValueAtTime(kind==='rasengan'?180:900,c.currentTime);o.frequency.exponentialRampToValueAtTime(kind==='rasengan'?720:180,c.currentTime+.42);g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(.09,c.currentTime+.04);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.55);o.start();o.stop(c.currentTime+.56);o.onended=()=>c.close()}catch(e){}}
+ function cast(kind){const stage=$('jutsu-stage'),orb=$('jutsu-orb');clearTimeout(effectTimer);stage.className=kind;orb.textContent=kind==='rasengan'?'RASENGAN!':'CHIDORI!';stage.classList.add('active');if(navigator.vibrate)navigator.vibrate(kind==='rasengan'?[35,25,60]:[20,15,20,15,70]);tone(kind);effectTimer=setTimeout(()=>{stage.classList.remove('active');stage.className='';},950)}
+ $('rasengan').addEventListener('click',()=>cast('rasengan'));$('chidori').addEventListener('click',()=>cast('chidori'));
+ // Focus timer is intentionally independent of navigation, so it keeps running between tabs.
+ let focusLength=1500,remaining=1500,interval=null,completed=Number(localStorage.getItem(storeKey('focus-count'))||0);
+ const fmt=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+ function paint(){ $('clock').textContent=fmt(remaining);$('focusstart').textContent=interval?'Pause':'Start'; }
+ let endsAt=0;
+ function tick(){if(!interval)return;remaining=Math.max(0,Math.ceil((endsAt-Date.now())/1000));if(remaining<=0){clearInterval(interval);interval=null;completed++;try{localStorage.setItem(storeKey('focus-count'),String(completed))}catch(e){}$('focusmsg').textContent='Mission complete! Take a 5-minute break. Total completed: '+completed;if(navigator.vibrate)navigator.vibrate([100,60,100]);tone('rasengan');remaining=focusLength}paint()}
+ $('focusstart').onclick=()=>{if(interval){tick();clearInterval(interval);interval=null;paint();return}endsAt=Date.now()+remaining*1000;interval=setInterval(tick,250);paint()};
+ document.addEventListener('visibilitychange',tick);
+ $('focusreset').onclick=()=>{clearInterval(interval);interval=null;remaining=focusLength;$('focusmsg').textContent='Timer reset. Ready for another mission.';paint()};paint();
+ $('focus-mode').onclick=()=>{clearInterval(interval);interval=null;focusLength=focusLength===1500?2700:1500;remaining=focusLength;$('focus-mode').textContent=focusLength===2700?'Return to standard 25-minute mode':'Activate 45-minute mode';$('focus-mode-label').textContent=focusLength===2700?'Akatsuki deep work: 45 minutes':'Standard focus: 25 minutes';$('focusmsg').textContent='Focus mode changed. Ready when you are.';paint()};
+ // Exam date stored locally on this device.
+ const dateInput=$('examdate');try{dateInput.value=localStorage.getItem(storeKey('exam-date'))||''}catch(e){}
+ function exam(){if(!dateInput.value){$('examleft').textContent='No exam date set.';return}const target=new Date(dateInput.value+'T00:00:00'),today=new Date();today.setHours(0,0,0,0);const days=Math.round((target-today)/86400000);$('examleft').textContent=days<0?'That exam date has passed.':days===0?'Your exam is today. Good luck, Shinobi!':days+' day'+(days===1?'':'s')+' until your exam.'}
+ dateInput.addEventListener('change',()=>{try{localStorage.setItem(storeKey('exam-date'),dateInput.value)}catch(e){}exam()});exam();
+ // Place the dojo inside the authenticated home screen rather than the login page.
+ $('more-panel').appendChild($('dojo'));$('dojo').hidden=false;$('more-panel').appendChild($('college-toolkit'));
+ // Simple local profile avatar.
+ const avatarKey=storeKey('avatar');let avatar='🍥';try{avatar=localStorage.getItem(avatarKey)||avatar}catch(e){}
+ function paintAvatar(){ $('avatar-current').textContent='Your current shinobi: '+avatar+' '+({ '🍥':'Naruto','⚡':'Sasuke','📘':'Kakashi','🌸':'Sakura'}[avatar]||'Shinobi');$('avatar-picks').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.avatar===avatar))) }
+ $('avatar-picks').addEventListener('click',e=>{const b=e.target.closest('[data-avatar]');if(!b)return;avatar=b.dataset.avatar;try{localStorage.setItem(avatarKey,avatar)}catch(e){}paintAvatar()});paintAvatar();
+ // Daily challenge rolls over by date and is saved locally.
+ const todayKey=new Date().toLocaleDateString('en-CA'),goalKey=storeKey('daily-goal'),doneKey=storeKey('daily-done'),dateKey=storeKey('daily-day');
+ try{if(localStorage.getItem(dateKey)!==todayKey){localStorage.setItem(dateKey,todayKey);localStorage.setItem(doneKey,'0')} $('daily-goal').value=localStorage.getItem(goalKey)||'';$('daily-done').checked=localStorage.getItem(doneKey)==='1'}catch(e){}
+ $('daily-date').textContent='Today · '+new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'});
+ $('daily-goal').addEventListener('change',()=>{try{localStorage.setItem(goalKey,$('daily-goal').value)}catch(e){}});
+ $('daily-done').addEventListener('change',()=>{try{localStorage.setItem(doneKey,$('daily-done').checked?'1':'0')}catch(e){}});
+ // Weekly timetable: add, remove and sort class entries; local to this device/profile.
+ const scheduleKey=storeKey('weekly-schedule');let schedule=[];try{schedule=JSON.parse(localStorage.getItem(scheduleKey)||'[]')}catch(e){}
+ const dayOrder=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+ function drawSchedule(){const box=$('schedule-list');box.replaceChildren();if(!schedule.length){box.textContent='No classes added yet.';return}schedule.sort((a,b)=>dayOrder.indexOf(a.day)-dayOrder.indexOf(b.day)||a.time.localeCompare(b.time));schedule.forEach((item,index)=>{const row=document.createElement('div');row.className='schedule-row';const label=document.createElement('span');label.textContent=item.day+' · '+item.time+' · '+item.subject;const del=document.createElement('button');del.type='button';del.textContent='Remove';del.addEventListener('click',()=>{schedule.splice(index,1);persistSchedule()});row.append(label,del);box.append(row)})}
+ function persistSchedule(){try{localStorage.setItem(scheduleKey,JSON.stringify(schedule))}catch(e){}drawSchedule()}
+ $('schedule-form').addEventListener('submit',e=>{e.preventDefault();const subject=$('schedule-subject').value.trim();if(!subject||!$('schedule-time').value)return;schedule.push({day:$('schedule-day').value,time:$('schedule-time').value,subject});$('schedule-subject').value='';persistSchedule()});drawSchedule();
+ // Habit milestones only; no scoring or level system.
+ const milestoneBox=$('achievements');function milestones(){const all=Object.values(items||{}),subs=all.filter(v=>v.kind==='subject'),tasks=all.filter(v=>v.kind==='task'),attended=subs.reduce((n,v)=>n+(v.p||0),0),completedTasks=tasks.filter(v=>v.done).length;const badges=[];if(attended>=1)badges.push('🍃 First class attended');if(attended>=10)badges.push('📚 10 classes attended');if(subs.length>=3)badges.push('🗂️ 3 subjects tracked');if(completedTasks>=1)badges.push('📜 First mission completed');if(completedTasks>=5)badges.push('🎯 5 missions completed');if(tasks.some(v=>v.due&&v.done))badges.push('⏰ Deadline mission cleared');milestoneBox.replaceChildren(...(badges.length?badges.map(t=>{const n=document.createElement('span');n.className='achievement';n.textContent=t;return n}):[Object.assign(document.createElement('span'),{className:'mut',textContent:'Your first milestone appears after you attend a class or complete a mission.'})]));}
+ const oldRender=window.render; // render is a top-level function in this page.
+ const renderWithMilestones=()=>{try{milestones()}catch(e){}};document.addEventListener('click',()=>setTimeout(renderWithMilestones,0));new MutationObserver(renderWithMilestones).observe($('list'),{childList:true,subtree:true});
+};
+</script>
+
+
+<style>
+/* College-life toolkit */
+#college-toolkit{margin-top:16px;display:grid;gap:12px}
+#college-toolkit .tool-card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:14px;min-width:0}
+#college-toolkit h2{font-size:1.05rem;margin:0 0 8px;color:#ffb15d}
+#college-toolkit p{margin:5px 0}
+#college-toolkit .tool-row{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:7px 0}
+#college-toolkit input,#college-toolkit select{min-width:0;flex:1}
+#college-toolkit .tool-output{padding:9px;border-radius:9px;background:var(--bg);margin-top:8px}
+#college-toolkit .tool-list{display:grid;gap:7px;margin-top:8px}
+#college-toolkit .tool-entry{padding:8px;border:1px solid var(--line);border-radius:9px;display:flex;gap:8px;align-items:center;justify-content:space-between}
+#college-toolkit .tool-entry span{overflow-wrap:anywhere}
+#college-toolkit .tool-small{font-size:.82rem;color:var(--mut)}
+#college-toolkit button{padding:8px 10px}
+</style>
+<script>
+window.initToolkit=()=>{if(window.__toolkitInitialized)return;window.__toolkitInitialized=true;
+ const $=id=>document.getElementById(id);
+ const root=$('college-toolkit'); if(!root||!$('home'))return;
+ const profile=()=>auth?.currentUser?.uid||'guest';
+ const key=k=>'college-toolkit:'+profile()+':'+k;
+ const focusKey=()=>'shinobi-extra:'+profile()+':focus-count';
+ const read=(k,fallback)=>{try{const v=localStorage.getItem(key(k));return v===null?fallback:JSON.parse(v)}catch(e){return fallback}};
+ const write=(k,v)=>{try{localStorage.setItem(key(k),JSON.stringify(v))}catch(e){}};
+ const node=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
+ const field=(placeholder,type='text')=>{const i=node('input');i.placeholder=placeholder;i.type=type;return i};
+ const button=(txt,fn,cls='')=>{const b=node('button',cls,txt);b.type='button';b.addEventListener('click',fn);return b};
+ const card=(title,desc)=>{const c=node('section','tool-card'),h=node('h2','',title);c.append(h);if(desc)c.append(node('p','tool-small',desc));root.append(c);return c};
+ root.className=''; root.id='college-toolkit';
+ const heading=node('h2','', '🍃 College Life Toolkit');
+ root.append(heading,node('p','tool-small','Practical tools for classes, exams, deadlines and semester planning. Your toolkit entries are saved on this device.'));
+ // Attendance predictor
+ const attendance=card('✅ Attendance Predictor','Choose a subject and set your target percentage.');
+ const subSelect=node('select');subSelect.setAttribute('aria-label','Choose subject');
+ const target=field('Target %','number');target.value='75';target.min='1';target.max='99';target.style.maxWidth='95px';
+ const attendResult=node('div','tool-output','Choose a subject to calculate your attendance plan.');
+ const calcAttendance=()=>{
+   const subject=items?.[subSelect.value];
+   if(!subject){attendResult.textContent='Add subjects in Attendance to use this calculator.';return}
+   const p=Number(subject.p)||0,a=Number(subject.a)||0,total=p+a,t=Math.min(99,Math.max(1,Number(target.value)||75))/100;
+   const current=total?Math.round(p/total*1000)/10:null;
+   if(!total){attendResult.textContent='No classes marked yet for '+subject.name+'.';return}
+   if(p/total>=t){
+     const miss=Math.floor((p-t*total)/t+1e-9);
+     attendResult.textContent=`${subject.name}: ${current}% now. You can miss about ${Math.max(0,miss)} more class${miss===1?'':'es'} and remain at or above ${Math.round(t*100)}%, assuming no other classes are attended.`;
+   }else{
+     const need=Math.ceil((t*total-p)/(1-t)-1e-9);
+     attendResult.textContent=`${subject.name}: ${current}% now. Attend the next ${need} classes without missing any to reach ${Math.round(t*100)}%.`;
+   }
+ };
+ const refreshSubjects=()=>{
+   const old=subSelect.value;subSelect.replaceChildren();
+   Object.entries(items||{}).filter(([,v])=>v.kind==='subject').sort((a,b)=>a[1].name.localeCompare(b[1].name)).forEach(([id,v])=>{const o=node('option','',v.name);o.value=id;subSelect.append(o)});
+   if([...subSelect.options].some(o=>o.value===old))subSelect.value=old;
+   calcAttendance();
+ };
+ subSelect.addEventListener('change',calcAttendance);target.addEventListener('input',calcAttendance);
+ attendance.append(node('div','tool-row'));attendance.lastChild.append(subSelect,target,button('Calculate',calcAttendance,'primary'),attendResult);
+ // CGPA calculator
+ const gpa=card('🎓 SGPA / CGPA Calculator','Add subjects with credits and grade points. Typical grade-point scale: 0–10; adjust to your college rules.');
+ const gradeRows=node('div','tool-list'),gpaResult=node('div','tool-output','Add at least one subject to calculate.');
+ let grades=read('grades',[]);
+ const renderGrades=()=>{
+   gradeRows.replaceChildren();
+   grades.forEach((g,index)=>{
+     const row=node('div','tool-entry'),name=field('Subject');name.value=g.name||'';
+     const credits=field('Credits','number');credits.min='0.5';credits.step='0.5';credits.value=g.credits??'';
+     credits.style.maxWidth='76px';
+     const point=field('Grade point','number');point.min='0';point.max='10';point.step='.1';point.value=g.point??'';point.style.maxWidth='90px';
+     const del=button('✕',()=>{grades.splice(index,1);write('grades',grades);renderGrades()});
+     [name,credits,point].forEach((el,k)=>el.addEventListener('change',()=>{g[['name','credits','point'][k]]=el.value;write('grades',grades);calculateGpa()}));
+     row.append(name,credits,point,del);gradeRows.append(row);
+   });
+   calculateGpa();
+ };
+ function calculateGpa(){
+   const valid=grades.filter(g=>Number(g.credits)>0&&g.point!==''&&Number(g.point)>=0&&Number(g.point)<=10);
+   const credits=valid.reduce((n,g)=>n+Number(g.credits),0),weighted=valid.reduce((n,g)=>n+Number(g.credits)*Number(g.point),0);
+   gpaResult.textContent=credits?`Weighted GPA: ${(weighted/credits).toFixed(2)} · ${credits} total credits across ${valid.length} subjects.`:'Enter credits and grade points to calculate.';
+ }
+ gpa.append(gradeRows,button('+ Add subject',()=>{grades.push({name:'',credits:'',point:''});write('grades',grades);renderGrades()}),gpaResult);renderGrades();
+ // Exam preparation planner
+ const exams=card('📝 Exam Preparation Planner','Track topics to revise before each exam.');
+ const examForm=node('form','tool-row'),examSubject=field('Subject / exam'),examTopic=field('Topic to revise'),examDate=field('Exam date','date');
+ const examList=node('div','tool-list');let examItems=read('exam-topics',[]);
+ function drawExams(){
+   examList.replaceChildren();
+   examItems.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
+   if(!examItems.length)examList.append(node('p','tool-small','No revision topics yet.'));
+   examItems.forEach((x,i)=>{
+     const row=node('div','tool-entry'),label=node('span','',`${x.done?'☑':'☐'} ${x.subject}: ${x.topic}${x.date?' · '+x.date:''}`);
+     const toggle=button(x.done?'Undo':'Done',()=>{x.done=!x.done;write('exam-topics',examItems);drawExams()});
+     const del=button('✕',()=>{examItems.splice(i,1);write('exam-topics',examItems);drawExams()});
+     row.append(label,toggle,del);examList.append(row);
+   });
+ }
+ examForm.addEventListener('submit',e=>{e.preventDefault();if(!examSubject.value.trim()||!examTopic.value.trim())return;examItems.push({subject:examSubject.value.trim(),topic:examTopic.value.trim(),date:examDate.value,done:false});write('exam-topics',examItems);examForm.reset();drawExams()});
+ examForm.append(examSubject,examTopic,examDate,Object.assign(node('button','primary','Add topic'),{type:'submit'}));exams.append(examForm,examList);drawExams();
+ // Smart reminders (browser notifications are delivered only while browser/app support permits).
+ const reminders=card('🔔 Smart Reminders','Create reminders for classes, submissions and revision. Notifications depend on browser permission and may not fire if the app is closed.');
+ const reminderForm=node('form','tool-row'),reminderText=field('What should you remember?'),reminderWhen=field('Reminder date & time','datetime-local'),reminderList=node('div','tool-list');
+ let reminderItems=read('reminders',[]);
+ function drawReminders(){
+   reminderList.replaceChildren();reminderItems.sort((a,b)=>a.when.localeCompare(b.when));
+   if(!reminderItems.length)reminderList.append(node('p','tool-small','No reminders saved.'));
+   reminderItems.forEach((r,i)=>{const row=node('div','tool-entry'),label=node('span','',`${new Date(r.when)<=Date.now()?'⏰ Due: ':''}${r.text} · ${new Date(r.when).toLocaleString()}`),del=button('Remove',()=>{reminderItems.splice(i,1);write('reminders',reminderItems);drawReminders()});row.append(label,del);reminderList.append(row)});
+ }
+ reminderForm.addEventListener('submit',e=>{e.preventDefault();if(!reminderText.value.trim()||!reminderWhen.value)return;reminderItems.push({text:reminderText.value.trim(),when:new Date(reminderWhen.value).toISOString(),notified:false});write('reminders',reminderItems);reminderForm.reset();drawReminders();});
+ reminderForm.append(reminderText,reminderWhen,Object.assign(node('button','primary','Save reminder'),{type:'submit'}));
+ const permission=button('Enable notifications',async()=>{if(!('Notification'in window)){permission.textContent='Notifications unsupported';return}const p=await Notification.requestPermission();permission.textContent=p==='granted'?'Notifications enabled': 'Notifications not enabled';});
+ reminders.append(reminderForm,permission,reminderList);drawReminders();
+ if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+ let checking=false;
+ async function notify(body){
+   try{const reg=await navigator.serviceWorker?.getRegistration();if(reg?.active){await reg.showNotification('Hidden Leaf Academy',{body});return true}}catch(e){}
+   try{new Notification('Hidden Leaf Academy',{body});return true}catch(e){return false}
+ }
+ async function checkReminders(){
+   if(checking)return;checking=true;
+   const now=Date.now();
+   if('Notification'in window&&Notification.permission==='granted'){
+     for(const r of [...reminderItems]){const at=new Date(r.when).getTime();
+       if(!r.notified&&at<=now&&at>now-86400000&&await notify(r.text)){r.notified=true;write('reminders',reminderItems)}}
+   }
+   drawReminders();checking=false;
+ }
+ checkReminders();setInterval(checkReminders,30000);
+ // Assignment calendar, derived from the existing task list.
+ const calendar=card('📅 Assignment Calendar','Upcoming deadlines from your existing Missions list.');
+ const calendarList=node('div','tool-list');calendar.append(calendarList);
+ function drawCalendar(){
+   calendarList.replaceChildren();
+   const upcoming=Object.entries(items||{}).filter(([,v])=>v.kind==='task'&&!v.done&&v.due).sort((a,b)=>a[1].due.localeCompare(b[1].due));
+   if(!upcoming.length)calendarList.append(node('p','tool-small','No upcoming dated assignments. Add due dates in Missions.'));
+   upcoming.forEach(([,v])=>{const d=new Date(v.due+'T00:00:00'),days=Math.ceil((d-new Date(new Date().toDateString()))/86400000),row=node('div','tool-entry');row.append(node('span','',v.name),node('strong','',days<0?`${Math.abs(days)} days overdue`:days===0?'Due today':`In ${days} days`));calendarList.append(row)});
+ }
+ // Notes vault shortcuts to the existing subject notes and file attachments.
+ const vault=card('📚 Notes Vault','Find your saved subject notes, syllabi, PDFs and photos in Study.');
+ const vaultSearch=field('Search subjects and notes'),vaultList=node('div','tool-list');vault.append(vaultSearch,vaultList);
+ function drawVault(){
+   vaultList.replaceChildren();
+   const term=vaultSearch.value.trim().toLowerCase();
+   const matches=Object.entries(items||{}).filter(([,v])=>v.kind==='subject'&&[v.name,v.notes,v.syllabus].join(' ').toLowerCase().includes(term));
+   if(!matches.length)vaultList.append(node('p','tool-small','No matching subject notes yet. Add a subject in Attendance, then open Study.'));
+   matches.forEach(([id,v])=>{const row=node('div','tool-entry'),label=node('span','',`${v.name} · Notes and links`),open=button('Open Study',()=>{if(typeof go==='function')go('study');setTimeout(()=>{const details=[...document.querySelectorAll('#list details')].find(d=>d.querySelector('summary')?.textContent===v.name);if(details){details.open=true;details.scrollIntoView({behavior:'smooth',block:'center'})}},80)});row.append(label,open);vaultList.append(row)});
+ }
+ vaultSearch.addEventListener('input',drawVault);
+ // Weekly planner already exists in the Shinobi Dojo; show the calendar and analytics alongside it.
+ const analytics=card('📊 Study & Semester Snapshot','Live summary from your attendance and mission records.');
+ const analyticsBody=node('div','tool-output');analytics.append(analyticsBody);
+ function drawAnalytics(){
+   const all=Object.values(items||{}),subs=all.filter(v=>v.kind==='subject'),tasks=all.filter(v=>v.kind==='task');
+   const p=subs.reduce((n,v)=>n+(v.p||0),0),total=subs.reduce((n,v)=>n+(v.p||0)+(v.a||0),0),done=tasks.filter(v=>v.done).length;
+   const focus=Number(localStorage.getItem(focusKey())||0);
+   analyticsBody.textContent=`Attendance: ${total?Math.floor(p/total*1000)/10:'—'}% (${p}/${total} classes attended) · Missions completed: ${done}/${tasks.length} · Focus sessions on this device: ${focus}.`;
+ }
+ const oldRender=window.render;
+ const update=()=>{refreshSubjects();drawCalendar();drawVault();drawAnalytics()};
+ const observer=new MutationObserver(update);observer.observe($('list'),{childList:true});
+ // Also refresh when the main render function changes data without changing list node identity.
+ document.addEventListener('click',()=>setTimeout(update,0));
+ setInterval(update,5000);
+ update();
+};
+</script>
+
+</html>
