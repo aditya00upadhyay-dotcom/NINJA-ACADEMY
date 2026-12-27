@@ -152,7 +152,7 @@ function study(id,s){
   field("syllabus","Syllabus","Unit 1: …");
   field("notes","Notes and links","Important questions, YouTube links…");
   d.append(btn("Save",()=>{const x=drafts[id];delete drafts[id];if(x)save(id,{...items[id],...x})},"primary"));
-  d.append(el("p","mut","Shared files are in the Village Library below. Your own links can go in Notes and Links."));
+  d.append(el("p","mut","Shared files are listed by unit above. Your own links can go in Notes and Links."));
   return d;
 }
 function card(id,v){
@@ -666,45 +666,71 @@ window.initVillage=()=>{if(window.__village)return;window.__village=true;
  $("home").prepend(notices);lib.hidden=true;$("list").after(lib);
  const fail=(box,e)=>box.textContent=e.code==="permission-denied"?"The database refused this. Check the security rules.":"Didn't work. Check your internet and try again.";
  const status=el("p","mut");status.setAttribute("role","status");
- const rows=el("div");
- const upload=el("form","item");upload.hidden=true;
- const kind=el("select"),title=el("input"),pick=el("input"),send=el("button","primary","Upload");
- ["Notes","Syllabus","Question paper","Other"].forEach(k=>kind.append(el("option",null,k)));
- title.placeholder="Title, e.g. Physics Unit 1";title.maxLength=80;title.required=true;pick.type="file";pick.required=true;
- [kind,title,pick].forEach(x=>{x.style.cssText="display:block;width:100%;box-sizing:border-box;margin-bottom:8px"});
- title.setAttribute("aria-label","Title");kind.setAttribute("aria-label","File type");pick.setAttribute("aria-label","File");
- upload.append(el("div","name","🔥 Hokage upload (up to 5 MB)"),kind,title,pick,send);
- lib.append(el("h2",null,"📚 Village Library"),upload,status,rows);
- upload.onsubmit=async e=>{
-   e.preventDefault();const f=pick.files[0];if(!f||!title.value.trim()||busy)return;
-   if(f.size>MAX){status.textContent="That file is over 5 MB. Compress it or split it.";return}
-   if(!navigator.onLine){status.textContent="Connect to the internet to upload.";return}
-   busy=true;send.disabled=true;status.textContent="Uploading…";
+ const rows=el("div"),pick=el("input"),notes={};
+ pick.type="file";pick.hidden=true;
+ const style=el("style");style.textContent='.upmark{float:right;padding:4px 10px;font-size:.85rem}.upmark::after{content:"⬆ Upload"}.village{margin-top:10px}.unit{border-top:1px solid var(--line);padding:8px 0}.unit .row{justify-content:space-between;margin-bottom:4px}';
+ lib.append(el("h2",null,"📚 Other shared files"),rows);document.body.append(style,pick);
+ let target=null;
+ const same=(a,b)=>(a||"").toLowerCase()===b.toLowerCase();
+ const unitsId=name=>"units_"+encodeURIComponent(name.toLowerCase());
+ const say=(name,text)=>{notes[name]=text;decorate()};
+ const why=e=>e.code==="permission-denied"?"The database refused this. Check the security rules.":"Didn't work. Check your internet and try again.";
+ function choose(subject,unit){if(busy){say(subject,"Wait for the current upload to finish.");return}target={subject,unit};pick.value="";pick.click()}
+ pick.onchange=async()=>{
+   const f=pick.files[0];if(!f||!target||busy)return;const {subject,unit}=target;
+   if(f.size>MAX)return say(subject,"That file is over 5 MB. Compress it or split it.");
+   if(!navigator.onLine)return say(subject,"Connect to the internet to upload.");
+   busy=true;say(subject,"Uploading…");
    try{
      const bytes=new Uint8Array(await f.arrayBuffer()),ref=fs.collection("library").doc(),parts=Math.ceil(bytes.length/PART);
-     for(let i=0;i<parts;i++){await ref.collection("parts").doc(String(i)).set({data:firebase.firestore.Blob.fromUint8Array(bytes.slice(i*PART,(i+1)*PART))});status.textContent=`Uploading… ${i+1}/${parts}`}
-     await ref.set({title:title.value.trim(),kind:kind.value,file:f.name,mime:f.type,size:f.size,parts,at:Date.now()});
-     upload.reset();status.textContent="Uploaded.";
-   }catch(e){fail(status,e)}
-   busy=false;send.disabled=false;
+     for(let i=0;i<parts;i++){await ref.collection("parts").doc(String(i)).set({data:firebase.firestore.Blob.fromUint8Array(bytes.slice(i*PART,(i+1)*PART))});say(subject,`Uploading… ${i+1}/${parts}`)}
+     await ref.set({title:f.name.slice(0,80),subject,unit,file:f.name,mime:f.type,size:f.size,parts,at:Date.now()});
+     say(subject,"Uploaded.");
+   }catch(e){say(subject,why(e))}
+   busy=false;
  };
  async function download(x){
-   status.textContent="Downloading "+x.title+"…";
+   note(x,"Downloading "+x.title+"…");
    try{
      const data=[];
      for(let i=0;i<x.parts;i++){const d=await fs.collection("library").doc(x.id).collection("parts").doc(String(i)).get();data.push(d.data().data.toUint8Array())}
      const a=el("a");a.href=URL.createObjectURL(new Blob(data,{type:x.mime||"application/octet-stream"}));a.download=x.file;document.body.append(a);a.click();a.remove();
-     setTimeout(()=>URL.revokeObjectURL(a.href),60000);status.textContent="Saved to your downloads.";
-   }catch(e){fail(status,e)}
+     setTimeout(()=>URL.revokeObjectURL(a.href),60000);note(x,"Saved to your downloads.");
+   }catch(e){note(x,why(e))}
  }
  function removeBtn(fn){const b=el("button",null,"Delete");b.type="button";b.onclick=()=>{if(b.textContent==="Delete"){b.textContent="Sure?";b.className="danger";return}b.disabled=true;fn().catch(e=>fail(status,e))};return b}
+ function note(x,text){if(x.subject)say(x.subject,text);else{status.textContent=text;lib.append(status)}}
+ function fileRow(x){
+   const c=el("div","unit"),acts=el("div","row"),get=el("button","primary","Download");get.type="button";get.onclick=()=>download(x);acts.append(get);
+   if(hokage)acts.append(removeBtn(async()=>{const ref=fs.collection("library").doc(x.id);for(let i=0;i<x.parts;i++)await ref.collection("parts").doc(String(i)).delete();await ref.delete()}));
+   c.append(el("div","name",x.title),el("p","mut",(x.size/1048576).toFixed(1)+" MB"),acts);return c;
+ }
+ function decorate(){
+   if(tab!=="study")return;
+   $("list").querySelectorAll("details").forEach(d=>{
+     const sum=d.querySelector("summary"),name=sum.textContent;
+     d.querySelector(".village")?.remove();sum.querySelector(".upmark")?.remove();
+     if(hokage){const b=el("button","primary upmark");b.type="button";b.setAttribute("aria-label","Upload for "+name);b.onclick=e=>{e.preventDefault();d.open=true};sum.append(b)}
+     const mine=files.filter(x=>!x.marker&&same(x.subject,name));
+     const saved=files.find(x=>x.marker&&same(x.subject,name))?.count||1;
+     const count=Math.max(saved,1,...mine.map(x=>x.unit||0));
+     const box=el("div","village");
+     if(notes[name]){const p=el("p","mut",notes[name]);p.setAttribute("role","status");box.append(p)}
+     for(let u=0;u<=count;u++){
+       const label=u?"Unit "+u:"Syllabus",sec=el("div","unit"),head=el("div","row");head.append(el("strong",null,label));
+       if(hokage){const b=el("button",null,"⬆ Upload");b.type="button";b.setAttribute("aria-label",`Upload ${label} for ${name}`);b.onclick=()=>choose(name,u);head.append(b)}
+       const list=mine.filter(x=>(x.unit||0)===u);
+       sec.append(head,...(list.length?list.map(fileRow):[el("div","mut","Nothing uploaded yet.")]));box.append(sec);
+     }
+     if(hokage){const add=el("button",null,"+ Add unit");add.type="button";add.onclick=()=>fs.collection("library").doc(unitsId(name)).set({marker:true,subject:name,count:count+1,at:0}).catch(e=>say(name,why(e)));box.append(add)}
+     sum.after(box);
+   });
+ }
  function draw(){
-   const shownFiles=files.filter(x=>(x.title+" "+x.kind).toLowerCase().includes(query));
-   rows.replaceChildren(...shownFiles.map(x=>{
-     const c=el("div","item"),acts=el("div","row"),get=el("button","primary","Download");get.type="button";get.onclick=()=>download(x);acts.append(get);
-     if(hokage)acts.append(removeBtn(async()=>{const ref=fs.collection("library").doc(x.id);for(let i=0;i<x.parts;i++)await ref.collection("parts").doc(String(i)).delete();await ref.delete()}));
-     c.append(el("div","name",x.title),el("p","mut",x.kind+" · "+(x.size/1048576).toFixed(1)+" MB"),acts);return c}));
-   if(!shownFiles.length)rows.append(el("p","mut","No shared files yet."));
+   const loose=files.filter(x=>!x.marker&&!x.subject&&x.title.toLowerCase().includes(query));
+   rows.replaceChildren(...loose.map(fileRow));
+   lib.hidden=tab!=="study"||!loose.length;
+   decorate();
  }
  const post=el("form","item"),msg=el("textarea"),go2=el("button","primary","Post announcement"),newsList=el("div"),newsStatus=el("p","mut");
  post.hidden=true;msg.rows=2;msg.maxLength=500;msg.required=true;msg.placeholder="Message to all students";msg.setAttribute("aria-label","Announcement");
@@ -713,9 +739,9 @@ window.initVillage=()=>{if(window.__village)return;window.__village=true;
  function drawNews(){newsList.replaceChildren(...news.map(x=>{const c=el("div","item");c.append(el("div","name","📢 "+x.text),el("p","mut",new Date(x.at).toLocaleDateString("en-IN",{day:"numeric",month:"short"})));if(hokage)c.append(removeBtn(()=>fs.collection("announcements").doc(x.id).delete()));return c}))}
  fs.collection("library").orderBy("at","desc").onSnapshot(s=>{files=s.docs.map(d=>({id:d.id,...d.data()}));draw()},e=>fail(status,e));
  fs.collection("announcements").orderBy("at","desc").limit(5).onSnapshot(s=>{news=s.docs.map(d=>({id:d.id,...d.data()}));drawNews()},e=>fail(newsStatus,e));
- function paint(){lib.hidden=tab!=="study";if(hokage&&rank){rank.textContent="🔥 Rank: Hokage";const t=$("title");if(!t.textContent.startsWith("Hokage"))t.textContent=t.textContent.replace(/^Hello,? /,"Hokage ")}}
+ function paint(){if(hokage&&rank){rank.textContent="🔥 Rank: Hokage";const t=$("title");if(!t.textContent.startsWith("Hokage"))t.textContent=t.textContent.replace(/^Hello,? /,"Hokage ")}}
  const base=render;render=function(){base();paint();draw()};
- fs.collection("admins").doc(auth.currentUser.uid).get().then(d=>{hokage=d.exists;upload.hidden=post.hidden=!hokage;draw();drawNews();paint()}).catch(()=>{});
+ fs.collection("admins").doc(auth.currentUser.uid).get().then(d=>{hokage=d.exists;post.hidden=!hokage;draw();drawNews();paint()}).catch(()=>{});
  render();
 };
 if(!document.querySelector("main").hidden){window.initDojo();window.initToolkit();window.initVillage()}
